@@ -21,22 +21,30 @@ class ResultPage extends StatefulWidget {
 }
 
 class _ResultPageState extends State<ResultPage> {
-  late String cardNumber;
-  late String expiryDate;
+  late TextEditingController cardController;
+  late TextEditingController expiryController;
 
   static const int animateDelay = 450;
 
   @override
   void initState() {
     super.initState();
-    cardNumber = widget.cardNumber;
-    expiryDate = widget.expiryDate;
+
+    cardController = TextEditingController(text: widget.cardNumber);
+    expiryController = TextEditingController(text: widget.expiryDate);
+  }
+
+  @override
+  void dispose() {
+    cardController.dispose();
+    expiryController.dispose();
+    super.dispose();
   }
 
   void onTapExpiryDate() async {
-    final result = await showExpiryPicker(context, expiryDate);
+    final result = await showExpiryPicker(context, expiryController.text);
     if (result != null) {
-      setState(() => expiryDate = result);
+      expiryController.text = result;
     }
   }
 
@@ -54,16 +62,23 @@ class _ResultPageState extends State<ResultPage> {
                 icon: const Icon(Icons.arrow_back_ios, color: Colors.black),
                 onPressed: () => Navigator.pop(context),
               ),
+
               const SizedBox(height: 5),
-              FadeAnimation(
-                delay: const Duration(milliseconds: 0),
+
+              /// CARD PREVIEW
+              FadeSlideAnimation(
                 child: Hero(
-                  tag: 'scanner',
+                  tag: 'scanner_${widget.hashCode}',
                   child: Material(
                     type: MaterialType.transparency,
-                    child: CreditCardWidget(
-                      cardNumber: cardNumber,
-                      expiryDate: expiryDate,
+                    child: ValueListenableBuilder(
+                      valueListenable: cardController,
+                      builder: (_, value, __) {
+                        return CreditCardWidget(
+                          cardNumber: value.text,
+                          expiryDate: expiryController.text,
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -71,7 +86,8 @@ class _ResultPageState extends State<ResultPage> {
 
               const SizedBox(height: 30),
 
-              FadeAnimation(
+              /// CARD NUMBER
+              FadeSlideAnimation(
                 delay: const Duration(milliseconds: animateDelay),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,11 +99,8 @@ class _ResultPageState extends State<ResultPage> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    TextFormField(
-                      initialValue: cardNumber,
-                      onChanged: (value) {
-                        setState(() => cardNumber = value);
-                      },
+                    TextField(
+                      controller: cardController,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(16),
@@ -107,7 +120,8 @@ class _ResultPageState extends State<ResultPage> {
 
               const SizedBox(height: 20),
 
-              FadeAnimation(
+              /// EXPIRY DATE
+              FadeSlideAnimation(
                 delay: const Duration(milliseconds: animateDelay + 50),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,10 +133,10 @@ class _ResultPageState extends State<ResultPage> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    TextFormField(
+                    TextField(
+                      controller: expiryController,
                       readOnly: true,
                       onTap: onTapExpiryDate,
-                      controller: TextEditingController(text: expiryDate),
                       decoration: InputDecoration(
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -137,9 +151,18 @@ class _ResultPageState extends State<ResultPage> {
 
               const SizedBox(height: 50),
 
-              FadeAnimation(
+              /// BUTTON
+              FadeSlideAnimation(
                 delay: const Duration(milliseconds: animateDelay + 100),
-                child: ElevatedButton(onPressed: () {}, child: Text("Submit")),
+                child: ElevatedButton(
+                  onPressed: () {
+                    final card = cardController.text;
+                    final expiry = expiryController.text;
+
+                    debugPrint("Card: $card | Expiry: $expiry");
+                  },
+                  child: const Text("Submit"),
+                ),
               ),
             ],
           ),
